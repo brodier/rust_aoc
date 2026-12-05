@@ -3,6 +3,10 @@ macro_rules! test {
         pub mod $year {$(pub mod $day;)*}
     }
 }
+test!(year2026:
+    day01,
+    day02
+);
 
 test!(year2024:
     day01,
