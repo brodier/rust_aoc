@@ -8,7 +8,7 @@ macro_rules! library {
 library!(utils "Utility modules to handle common code patterns." common, grid, launcher);
 
 library!(year2026 "Presents for Christmas"
-    day01, day02
+    day01, day02, day03
 );
 
 library!(year2024 "Locate the Chief Historian in time for the big Christmas sleigh launch."
