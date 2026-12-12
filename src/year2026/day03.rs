@@ -21,6 +21,9 @@ pub fn part1(grid:&Grid) -> String {
     let mut nb_squares = 0;
     for x in 0..grid.width() {
         for y in 0..grid.height() {
+            if grid.get((x,y)).unwrap() != b'#' {
+                continue;
+            }
             for l in 1..(grid.width()-x).min(grid.height()-y) {
                 if is_square(&grid, (x,y),(l,0)) {
                     nb_squares += 1;
