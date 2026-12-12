@@ -9,6 +9,28 @@ o??v???y
 ???
 ";
 
+const EXAMPLE2: &str = "\
+vbgybg
+ov
+";
+
+const EXAMPLE3: &str = "\
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+";
+
 #[test]
 fn part1_test() {
     let v = parse(EXAMPLE.to_string());
@@ -16,7 +38,13 @@ fn part1_test() {
 }
 
 #[test]
+fn part1_test2() {
+    let v = parse(EXAMPLE2.to_string());
+    assert_eq!(part1(&v), "8");
+}
+
+#[test]
 fn part2_test() {
-    let v = parse(EXAMPLE.to_string());
-    assert_eq!(part2(&v), "2");
+    let v = parse(EXAMPLE3.to_string());
+    assert_eq!(part2(&v), "16");
 }
