@@ -6,7 +6,8 @@ macro_rules! test {
 test!(year2026:
     day01,
     day02,
-    day03
+    day03,
+    day04
 );
 
 test!(year2024:
