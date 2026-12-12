@@ -43,6 +43,6 @@ pub fn part2(input:&String) -> String {
     }
     sorted_program.sort_by(|a,b| convert_for_sort_as_idx(a).cmp(&convert_for_sort_as_idx(b)));
     let result = String::from_utf8(sorted_program).unwrap();
-    eprintln!("sorted_program : {}", result);
+    // eprintln!("sorted_program : {}", result);
     part1(&result)
 }
