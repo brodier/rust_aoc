@@ -5,10 +5,16 @@ pub fn parse(input:String) -> Grid {
 }
 
 fn is_square(g:&Grid, (x,y):(usize,usize),(ux,uy):(usize,usize)) -> bool {
-    g.get((x,y)).unwrap_or(0) == b'#' && 
-    g.get((x+ux,y+uy)).unwrap_or(0) == b'#' && 
-    g.get((x-uy,y+ux)).unwrap_or(0) == b'#' && 
-    g.get((x+ux-uy,y+uy+ux)).unwrap_or(0) == b'#'
+    if g.get((x+ux,y+uy)).unwrap_or(0) != b'#' {
+        return false;
+    }
+    if g.get((x-uy,y+ux)).unwrap_or(0) != b'#' {
+        return false;
+    }
+    if g.get((x+ux-uy,y+uy+ux)).unwrap_or(0) != b'#' {
+        return false;
+    }
+    return true;
 }
 
 pub fn part1(grid:&Grid) -> String {
@@ -32,6 +38,10 @@ pub fn part2(grid:&Grid) -> String {
     
     for x in 0..grid.width() {
         for y in 0..grid.height() {
+            // first optimization if first point is not a # continue
+            if grid.get((x,y)).unwrap() != b'#' {
+                continue;
+            }
             for ux in 1..(grid.width()-x) {
                 for uy in 0..(grid.height() - y).min(x+1) {
                     if is_square(&grid, (x,y),(ux,uy)) {
