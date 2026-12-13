@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const SET:u8 = 0;
 const MUL:u8 = 1;
