@@ -1,17 +1,23 @@
 use aoc::year2026::day06::*;
 
 const EXAMPLE: &str = "\
-[9] [*9] [/2] [1->9] [oct] [bksp]
+7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3
 ";
 
 #[test]
 fn part1_test() {
     let v = parse(EXAMPLE.to_string());
-    assert_eq!(part1(&v), "4268");
+    assert_eq!(part1(&v), "6");
 }
 
 #[test]
 fn part2_test() {
     let v = parse(EXAMPLE.to_string());
-    assert_eq!(part2(&v), "35332647");
+    assert_eq!(part2(&v), "6");
 }

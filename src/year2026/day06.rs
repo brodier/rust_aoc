@@ -1,163 +1,172 @@
-use std::collections::HashSet;
-
-const SET:u8 = 0;
-const MUL:u8 = 1;
-const DIV:u8 = 2;
-const CHG:u8 = 3;
-const OCT:u8 = 4;
-const DEL:u8 = 5;
+use std::{collections::HashMap, unreachable};
 
 
-#[derive(Clone,Copy,Debug)]
-pub struct Command(u8,u8,u8);
+pub struct Connectom (HashMap<usize, [usize;4]>);
 
-impl Command {
-    
-    fn update(&mut self, val:u8) {
-        if self.0 == OCT || self.0 == DEL {
-            self.0 = SET;
-        }
-        if self.0 == CHG {
-            self.2 = val;
-        } else {
-            self.1 = val;
-        }
+impl Connectom {
+    fn new() -> Connectom {
+        Connectom(HashMap::new())
     }
 
-    fn parse(input:&str) -> Vec<Command> {
-        let mut parsed_ops = Vec::new();
-        let mut cur_cmd = Command(DEL,0,0);
-        for &c in input.as_bytes() {
-            // eprintln!("before match on {} => cur_cmd : {:?}", c, cur_cmd);
-            match c {
-                b']' => {
-                    parsed_ops.push(cur_cmd);
-                    // eprintln!("parsed command : {:?}", cur_cmd);
-                    cur_cmd = Command(DEL,0,0);
-                },
-                b'*' => { 
-                    cur_cmd.0 = MUL;
-                    // eprintln!("update cur_cmd for MUL : {:?}", cur_cmd); 
-                },
-                b'/' => {
-                    cur_cmd.0 = DIV;
-                    // eprintln!("update cur_cmd for DIV : {:?}", cur_cmd); 
-                },
-                b'-' => {
-                    cur_cmd.0 = CHG;
-                    // eprintln!("update cur_cmd for CHG : {:?}", cur_cmd); 
-                },
-                b'o' => {
-                    cur_cmd.0 = OCT;
-                    // eprintln!("update cur_cmd for OCT : {:?}", cur_cmd); 
-                },
-                48..59 => {
-                    cur_cmd.update(c-48);
-                    // eprintln!("update cur_cmd for 0-9 : {:?}", cur_cmd); 
-                },
-                _ => {}
+    fn set(&mut self, a:usize,b:usize) {
+        if ! self.0.contains_key(&a) {
+            self.0.insert(a, [0,0,0,0]);
+        }
+        let mut itt = 0;
+        while self.0[&a][itt] > 0 {
+            itt+=1;
+        }
+        self.0.get_mut(&a).unwrap()[itt] = b;
+    }
+
+    fn nb_links(&self, id:usize) -> usize {
+        let elem = self.0[&id];
+        let mut itt = 0;
+        while itt < 4 && elem[itt] > 0 {
+            itt += 1;
+        }
+        itt
+    }
+
+    fn link(&mut self, a:usize, b:usize) {
+        self.set(a,b);
+        self.set(b,a);
+    }
+
+    fn is_corner(links:&[usize;4]) -> bool {
+        links[2] == 0 && links[3] == 0 
+    }
+
+    fn find_corner(&self) -> usize {
+        for (&id,links) in self.0.iter() {
+            if Self::is_corner(links) {
+                return id;
             }
         }
-        parsed_ops
+        unreachable!("Should never pass here");
     }
 
-    
-    fn apply(&self, curr:usize) -> usize {
-        match self.0 {
-            SET => curr * 10 + self.1 as usize,
-            MUL => curr * self.1 as usize,
-            DIV => curr / self.1 as usize,
-            OCT => self.oct(curr),
-            DEL => curr/10,
-            CHG => self.change(curr),
-            _ => panic!("Unexpected value for command operation")
+    fn find_next_border(&self, from:usize, to:usize) -> Option<usize> {
+        let next_elem = self.0[&to];
+        if next_elem[2] == 0 {
+            return None;
         }
-    }
-
-    fn change(&self, curr:usize ) -> usize {
-        if curr == 0 && self.1 == 0 {
-            return self.2 as usize
-        }
-        let mut digit_itt = 1;
-        let mut result = 0;
-        while curr / digit_itt > 0 {
-            if (curr / digit_itt) % 10 == self.1 as usize {
-                result += digit_itt * self.2 as usize;
-            }  else {
-                result += ((curr / digit_itt) % 10) * digit_itt
+        for i in 0..3 {
+            if next_elem[i] == from {
+                continue;
             }
-            digit_itt *= 10;
+            if self.0[&next_elem[i]][3] > 0 {
+                continue;
+            }
+            return Some(next_elem[i]);
         }
-        result
-        
+        unreachable!("Should never pass here");
     }
-    
-    fn oct(&self, mut curr:usize) -> usize {
-        let mut result = 0;
-        let mut digit_itt= 1;
-        while curr > 0 {
-            result += digit_itt * (curr%8);
-            curr /= 8;
-            digit_itt *=10;
+
+    fn get_border_middle(&self, corner_id:usize, border_id:usize) -> (usize,usize,usize) {
+        let mut cursor_id = border_id;
+        let mut from = corner_id;
+        let mut length_counter = 2;
+        while let Some(next_node) = self.find_next_border(from, cursor_id) {
+            from = cursor_id;
+            cursor_id = next_node;
+            length_counter += 1;
         }
-        result
+        eprintln!("border length = {}", length_counter);
+        // go back
+        let mut from_cursor_a = cursor_id;
+        let mut cursor_a = from;
+        let mut from_cursor_b = corner_id;
+        let mut cursor_b= border_id;
+        while cursor_a != cursor_b {
+            let next_cursor_a = self.find_next_border(from_cursor_a, cursor_a).unwrap();
+            from_cursor_a = cursor_a;
+            cursor_a = next_cursor_a;
+            let next_cursor_b = self.find_next_border(from_cursor_b, cursor_b).unwrap();
+            from_cursor_b = cursor_b;
+            cursor_b = next_cursor_b;
+        }
+        return (from_cursor_b, cursor_a, from_cursor_a);
+    }
+
+    fn go_through_center(&self, previous:usize, current:(usize,usize,usize)) -> (usize,usize,usize) {
+        eprintln!("go_through_center {},{:?}", previous, current);
+        let from_link = self.0[&current.1];
+        let mut link0 = 0;
+        let mut link1 = 0;
+        let mut link2 = 0;
+        for i in 0..4 {
+            let a = from_link[i];
+            if a==0 || a == previous || a ==  current.0 || a == current.2 {
+                continue;
+            }
+            link1 = a;
+        }
+        let to_link = self.0[&link1];
+        'neighboor_loop: for i in 0..4 {
+            let a = to_link[i];
+            if a==current.1 {
+                continue;
+            }
+            for j in 0..4 {
+                if a == self.0[&current.0][j] {
+                    link0 = a;
+                    continue 'neighboor_loop;
+                }
+            }
+            for j in 0..4 {
+                if a == self.0[&current.2][j] {
+                    link2 = a;
+                    continue 'neighboor_loop;
+                }
+            }
+        }
+        eprintln!("-> {:?}", (link0,link1,link2));
+        (link0,link1,link2)
     }
 }
 
-pub fn parse(input:String) -> Vec<Command> {
-        Command::parse(&input)
+
+pub fn parse(input:String) -> Connectom {
+    let mut map = Connectom::new();
+    for line in input.lines() {
+        let (left_node,right_nodes) = line.split_once("-").unwrap();
+        let left:usize = left_node.parse().unwrap();
+        let mut right_itt = right_nodes.split(",").into_iter();
+        while let Some(val) = right_itt.next() {
+            let right = val.parse().unwrap();
+            map.link(left,right);
+        }
+    }
+
+    return map;
 }
 
 
 
-pub fn part1(cmds:&Vec<Command>) -> String {
-    // eprintln!("available commands : {:?}", cmds);
-    let mut possible_seq:Vec<Vec<Command>> = Vec::new();
-    for c1 in cmds.iter() {
-        if c1.apply(0) == 0 {
-            continue;
-        }
-        possible_seq.push(vec![*c1]);
-        for c2 in cmds.iter() {
-            possible_seq.push(vec![*c1,*c2]);
-            for c3 in cmds.iter() {
-                possible_seq.push(vec![*c1,*c2,*c3]);
-            }
-        }
+pub fn part1(links:&Connectom) -> String {
+    // proposed algorithm : 
+    // 1. find a corner 
+    let corner_id = links.find_corner();
+    // 2. go throw the two border counting elements to find the other corners
+    let (left,right) = (links.0[&corner_id][0],links.0[&corner_id][1]);
+    let mut middle_left = links.get_border_middle(corner_id, left);
+    let mut previous_left = 0;
+    let mut middle_right = links.get_border_middle(corner_id, right);
+    let mut previous_right = 0;
+    while middle_left.1 != middle_right.1 {
+        let save_previous = middle_left.1;
+        middle_left = links.go_through_center(previous_left, middle_left);
+        previous_left = save_previous;
+        let save_previous = middle_right.1;
+        middle_right = links.go_through_center(previous_right, middle_right);
+        previous_right = save_previous;
     }
-    let mut total = 0;
-    let mut founds_val = HashSet::new();
-    for seq in possible_seq.iter() {
-        let mut result  = 0;
-        for cmd in seq.iter() {
-            result = cmd.apply(result);
-        }
-        if founds_val.insert(result) {
-            // eprintln!("{}: {:?}", result, seq);
-            total += result;
-        } else {
-            // eprintln!("seq {:?} give same result {} as another methd", seq, result);
-        }
-    }
-    return total.to_string()
+    
+    eprintln!("middle_left {:?}, middle_right {:?}", middle_left, middle_right);
+    return middle_right.1.to_string()
 }
 
-pub fn part2(input:&Vec<Command>) -> String {
-    // for each found value test each button
-    // loop starting to search from 0 value applying each button
-    let mut founds_val = HashSet::new();
-    let mut to_test = Vec::new();
-    let mut total = 0;
-    to_test.push(0);
-    founds_val.insert(0);
-    while let Some(val) = to_test.pop() {
-        for cmd in input.iter() {
-            let new_val = cmd.apply(val);
-            if new_val < 10000 && founds_val.insert(new_val) {
-                to_test.push(new_val);
-                total += new_val;
-            }
-        }
-    }
-    total.to_string()
+pub fn part2(_input:&Connectom) -> String {
+    return "2".to_string()
 }
