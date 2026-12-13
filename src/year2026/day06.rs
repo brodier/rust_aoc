@@ -168,5 +168,8 @@ pub fn part1(links:&Connectom) -> String {
 }
 
 pub fn part2(_input:&Connectom) -> String {
+    // starting from corner (0,0) set coordinate for each point
+    // find offset and inversions to apply 
+    // find 2026 coordinate
     return "2".to_string()
 }
