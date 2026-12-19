@@ -19,5 +19,5 @@ fn part1_test() {
 #[test]
 fn part2_test() {
     let v = parse(EXAMPLE.to_string());
-    assert_eq!(part2(&v), "6");
+    assert_eq!(part2(&v), "12,22");
 }
