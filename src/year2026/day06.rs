@@ -27,18 +27,17 @@ impl PosCursor {
         // find offset and inversions to apply 
         // find 2026 coordinate
         let corner_id = connectom.find_corner();
-        let corner_right = connectom.links[&corner_id][0];
         let corner_down = connectom.links[&corner_id][1];
-        eprintln!("corner: {}, right: {}, down : {}", corner_id, corner_right, corner_down);
+        // eprintln!("corner: {}, right: {}, down : {}", corner_id, corner_right, corner_down);
         let mut pos_cursor = PosCursor{previous: 0, current: corner_id, up: 0, down: corner_down };
         let mut ending_with_corner = true;
         connectom.set_pos(corner_id, (0,0));
         connectom.set_pos(corner_down, (0,1));
         let mut pos = (1,0);
         loop {
-            eprintln!("before call to get_next :Currsor[prev: {}, curr: {}, up: {}, down: {}]", pos_cursor.previous, pos_cursor.current, pos_cursor.up, pos_cursor.down);
+            // eprintln!("before call to get_next :Currsor[prev: {}, curr: {}, up: {}, down: {}]", pos_cursor.previous, pos_cursor.current, pos_cursor.up, pos_cursor.down);
             pos_cursor = pos_cursor.get_next(&connectom);
-            eprintln!("after  call to get_next :Currsor[prev: {}, curr: {}, up: {}, down: {}]", pos_cursor.previous, pos_cursor.current, pos_cursor.up, pos_cursor.down);
+            // eprintln!("after  call to get_next :Currsor[prev: {}, curr: {}, up: {}, down: {}]", pos_cursor.previous, pos_cursor.current, pos_cursor.up, pos_cursor.down);
             let cr_id = &pos_cursor.current;
             connectom.set_pos(pos_cursor.current,pos);
             
@@ -54,7 +53,7 @@ impl PosCursor {
                 let current = connectom.get_node_id((0, pos.1));
                 let current_links = connectom.links[&current];
                 let mut down = 0;
-                eprintln!("links of {} => {:?} and up is {}", current, current_links, up);
+                // eprintln!("links of {} => {:?} and up is {}", current, current_links, up);
                 if current_links[2] == 0 {
                     ending_with_corner = true;
                 } else {
@@ -134,62 +133,11 @@ impl Connectom {
     }
 
     fn set_pos(&mut self, node_id:usize, pos:(usize,usize)) {
-        eprintln!("Setting {} at ({},{})", node_id, pos.0, pos.1);
+        // eprintln!("Setting {} at ({},{})", node_id, pos.0, pos.1);
         self.grid[pos.1][pos.0] = node_id;
         self.map.insert(node_id, pos);
     }
 
-    fn _init_grid(&mut self) {
-        // 1. find corner (0,0)
-        let o = self.find_corner();
-        let mut from = o;
-        let mut border = self.links[&o][0];
-        self.grid[0][0] = o;
-        self.map.insert(o, (0,0));
-        self.grid[0][1] = border;
-        self.map.insert(border, (0,1));
-        let mut x = 2;
-        while let Some(next_node) = self.find_next_border(from, border) {
-            from = border;
-            border = next_node;
-            self.grid[0][x] = next_node;
-            x+=1;
-        }
-        let mut init_up = o;
-        let mut init_from = self.links[&o][1];
-        x = 0;
-        let mut y = 1;
-        self.grid[y][x] = init_from;
-        while let Some(init_down) = self.find_next_border(init_up, init_from) {
-            let (mut up,mut from) = (init_up,init_from);
-            let mut down = init_down;
-            let mut previous = 0;
-            loop {
-                let next_tuple = self.go_through_center(previous, (up,from,down));
-                x+=1;
-                self.grid[y][x]=next_tuple.1;
-                previous = from;
-                (up,from,down) = next_tuple;
-                if self.links[&next_tuple.1][3] == 0 {
-                    // 
-                    break;
-                }
-            }
-            y +=1;
-            x = 0;
-            init_up = init_from;
-            init_from = init_down;
-            self.grid[y][x] = init_from;
-        } 
-        let mut border = if self.links[&init_from][0] == init_up { self.links[&init_from][1] } else { self.links[&init_from][0] } ;
-        let mut from = init_from;
-        while let Some(next_node) = self.find_next_border(from, border) {
-            from = border;
-            border = next_node;
-            self.grid[y][x] = next_node;
-            x+=1;
-        }
-    }
 
     fn unidir_link(&mut self, a:usize,b:usize) {
         if ! self.links.contains_key(&a) {
@@ -219,85 +167,7 @@ impl Connectom {
         }
         unreachable!("Should never pass here");
     }
-
-    fn find_next_border(&self, from:usize, to:usize) -> Option<usize> {
-        let next_elem = self.links[&to];
-        if next_elem[2] == 0 {
-            return None;
-        }
-        for i in 0..3 {
-            if next_elem[i] == from {
-                continue;
-            }
-            if self.links[&next_elem[i]][3] > 0 {
-                continue;
-            }
-            return Some(next_elem[i]);
-        }
-        unreachable!("Should never pass here");
-    }
-
-    fn get_border_middle(&self, corner_id:usize, border_id:usize) -> (usize,usize,usize) {
-        let mut cursor_id = border_id;
-        let mut from = corner_id;
-        let mut length_counter = 2;
-        while let Some(next_node) = self.find_next_border(from, cursor_id) {
-            from = cursor_id;
-            cursor_id = next_node;
-            length_counter += 1;
-        }
-        eprintln!("border length = {}", length_counter);
-        // go back
-        let mut from_cursor_a = cursor_id;
-        let mut cursor_a = from;
-        let mut from_cursor_b = corner_id;
-        let mut cursor_b= border_id;
-        while cursor_a != cursor_b {
-            let next_cursor_a = self.find_next_border(from_cursor_a, cursor_a).unwrap();
-            from_cursor_a = cursor_a;
-            cursor_a = next_cursor_a;
-            let next_cursor_b = self.find_next_border(from_cursor_b, cursor_b).unwrap();
-            from_cursor_b = cursor_b;
-            cursor_b = next_cursor_b;
-        }
-        return (from_cursor_b, cursor_a, from_cursor_a);
-    }
-
-    fn go_through_center(&self, previous:usize, current:(usize,usize,usize)) -> (usize,usize,usize) {
-        eprintln!("go_through_center {},{:?}", previous, current);
-        let from_link = self.links[&current.1];
-        let mut link0 = 0;
-        let mut link1 = 0;
-        let mut link2 = 0;
-        for i in 0..4 {
-            let a = from_link[i];
-            if a==0 || a == previous || a ==  current.0 || a == current.2 {
-                continue;
-            }
-            link1 = a;
-        }
-        let to_link = self.links[&link1];
-        'neighboor_loop: for i in 0..4 {
-            let a = to_link[i];
-            if a==current.1 {
-                continue;
-            }
-            for j in 0..4 {
-                if a == self.links[&current.0][j] {
-                    link0 = a;
-                    continue 'neighboor_loop;
-                }
-            }
-            for j in 0..4 {
-                if a == self.links[&current.2][j] {
-                    link2 = a;
-                    continue 'neighboor_loop;
-                }
-            }
-        }
-        eprintln!("-> {:?}", (link0,link1,link2));
-        (link0,link1,link2)
-    }
+ 
 }
 
 
@@ -312,42 +182,11 @@ pub fn parse(input:String) -> Connectom {
             map.link(left,right);
         }
     }
-
+    PosCursor::define_pos(&mut map);
     return map;
 }
 
 
-
-pub fn part1(connectom:&Connectom) -> String {
-    // proposed algorithm : 
-    // 1. find a corner 
-    let corner_id = connectom.find_corner();
-    // 2. go throw the two border counting elements to find the other corners
-    let (left,right) = (connectom.links[&corner_id][0],connectom.links[&corner_id][1]);
-    let mut middle_left = connectom.get_border_middle(corner_id, left);
-    let mut previous_left = 0;
-    let mut middle_right = connectom.get_border_middle(corner_id, right);
-    let mut previous_right = 0;
-    while middle_left.1 != middle_right.1 {
-        let save_previous = middle_left.1;
-        middle_left = connectom.go_through_center(previous_left, middle_left);
-        previous_left = save_previous;
-        let save_previous = middle_right.1;
-        middle_right = connectom.go_through_center(previous_right, middle_right);
-        previous_right = save_previous;
-    }
-    
-    eprintln!("middle_left {:?}, middle_right {:?}", middle_left, middle_right);
-    return middle_right.1.to_string()
-}
-fn new_coord(old_coord:(usize,usize), offset:(usize,usize), switch_coord:bool) -> (usize, usize) {
-    let new_coord = (old_coord.0 + offset.0, old_coord.1 + offset.1);
-    if switch_coord {
-        (new_coord.1,new_coord.0)
-    } else {
-        new_coord
-    }
-}
 
 fn adapt(mode:u8, coord:(usize,usize), size:usize) -> (usize,usize) {
     let new_coord = match mode {
@@ -364,11 +203,16 @@ fn adapt(mode:u8, coord:(usize,usize), size:usize) -> (usize,usize) {
     }
 }
 
-pub fn part2(c:&Connectom) -> String {
-    let mut connectom = c.clone();
+pub fn part1(connectom:&Connectom) -> String {
+    let center_coord = (connectom.size + 1)/2;
+    let middle = connectom.get_node_id((center_coord,center_coord));
+    return middle.to_string()
+}
+
+
+pub fn part2(connectom:&Connectom) -> String {
     let param = if connectom.links.len() < 10 { SMALL_REF } else { LARGE_REF };
     let searched_node = param.0;
-    PosCursor::define_pos(&mut connectom);
 
     let pos = connectom.get_pos(&searched_node);
     let pos_1 = connectom.get_pos(&1);
